@@ -4,15 +4,17 @@ cautils (cell type annotation utils) is an utility library for cell intensity si
 
 ## Installation
 
-Install directly from GitHub using pip:
+Install directly from GitHub using pip (python >= 3.12):
 
 ```bash
-pip install git+https://github.com/retger/cautils.git
+pip install git+https://github.com/retogerber/cautils.git
 ```
 
 ## Examples
 
 ### Getis-Ord 
+
+Functionality to calculate the Getis-Ord G statistic [^1] on a regular grid (image).
 
 ```python
 import cautils.gettisord as cg
@@ -41,6 +43,8 @@ GZ,_=cg.G(image, kernel = kernel)
 
 ### Random masks 
 
+Resamples cell segmentation masks by applying random affine transformations to single cells (similar as described here: [^2]).
+
 ```python
 import cautils.random_mask as cr
 import numpy as np
@@ -66,11 +70,16 @@ affine_options={
     "rotation_lower": -15/180*np.pi,
     "rotation_upper": 15/180*np.pi,
     }
+# create random masks
+random_masks = get_random_masks(mask, n=2, pad=None, affine_options=affine_options, fast=False)
+# or directly get median intensities of sampled masks
 df = cr.affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_options=affine_options)
 ```
 
 
 ### Various features
+
+Function to calculate various features, potentially useful for cell type annotation.
 
 ```python
 import cautils.score as cs
@@ -79,6 +88,7 @@ df = cs.calculate_features(image, mask)
 
 ### Radial intensities
 
+Calculate an alternative representation for each cell in terms of distance from centroid and angle, compared to x and y coordinates.
 
 ```python
 import cautils.cell as cc
@@ -111,3 +121,9 @@ permutation_result_cellid = sa.calculate_permutation(cellid,channel_names[0], on
 # for all cells
 permutation_result = sa.calculate_permutations(channel_names[0], only_incell=False)
 ```
+
+
+
+
+[^1]: https://doi.org/10.1111/j.1538-4632.1992.tb00261.x
+[^2]: https://doi.org/10.1371/journal.pcbi.1013350
