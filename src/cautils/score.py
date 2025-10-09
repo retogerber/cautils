@@ -4,6 +4,7 @@ import scipy
 import polars as pl
 
 from cautils.gettisord import G
+from cautils.utils import bbox_label
 
 MARKER_LOCATIONS = {"Nuclear": 0, "Membrane": 1, "Whole_cell": 2}
 
@@ -80,33 +81,6 @@ def get_score(x, y, xy_max=None):
     y_new[np.logical_or(y > xy_max[1], x < xy_max[0])] = xy_max[1]
     y_new = 1 - y_new / np.nanmax(y_new)
     return y_new
-
-
-@numba.njit(cache=True)
-def bbox_label(mask):
-    maxval = int(np.max(mask) + 1)
-    labels = np.zeros((maxval, 2), dtype=np.uint32)
-    labels[:, 0] = np.arange(maxval)
-    bboxs = np.zeros((maxval, 4), dtype=np.int64)
-    bboxs[:, 0] = np.max(np.array(mask.shape)) + 1
-    bboxs[:, 1] = np.max(np.array(mask.shape)) + 1
-    for i in range(mask.shape[0]):
-        for j in range(mask.shape[1]):
-            if mask[i, j] != 0:
-                labels[mask[i, j], 1] = 1
-                if i < bboxs[mask[i, j], 0]:
-                    bboxs[mask[i, j], 0] = i
-                if i + 1 > bboxs[mask[i, j], 2]:
-                    bboxs[mask[i, j], 2] = i + 1
-                if j < bboxs[mask[i, j], 1]:
-                    bboxs[mask[i, j], 1] = j
-                if j + 1 > bboxs[mask[i, j], 3]:
-                    bboxs[mask[i, j], 3] = j + 1
-
-    keep = labels[:, 1] == 1
-    labels = labels[keep, 0]
-    bboxs = bboxs[keep, :]
-    return labels, bboxs[:, :]
 
 
 @numba.njit(parallel=False, cache=True)

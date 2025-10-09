@@ -12,7 +12,6 @@ from cautils.radial_intensities import (
     create_bbox,
     get_subimg_part,
     scale_subimg,
-    bbox_centroids,
     calculate_radial_intensities,
     nuclei_only_radial_intensities,
     cytoplasma_only_radial_intensities,
@@ -135,12 +134,6 @@ class TestRadialIntensities:
         result, p0_scaled = scale_subimg(subimg, p0, scale=scale)
         assert result.shape == (10, 40, 40)
         assert np.all(p0_scaled == p0 * scale)
-
-    def test_bbox_centroids(self):
-        mask = np.random.randint(0, 5, (100, 100))
-        centroids, bboxs = bbox_centroids(mask)
-        assert centroids.shape[1] == 2
-        assert bboxs.shape[1] == 4
 
     def test_calculate_radial_intensities(self):
         subimg = np.random.rand(10, 21, 21)

@@ -5,7 +5,7 @@ import numba
 from itertools import product
 from numba.experimental import jitclass
 import scipy
-from cautils.score import bbox_label
+from cautils.utils import bbox_label
 
 
 spec = [("A", numba.float32[:, :]), ("t", numba.float32[:]), ("c", numba.float32[:])]

@@ -4,6 +4,7 @@ import matplotlib.pyplot as plt
 import cautils.permutations as cauperm
 import cautils.radial_intensities as caucirc
 import cautils.intensities as cauint
+import cautils.utils as cauutils
 import polars as pl
 import numpy.typing as npt
 
@@ -102,7 +103,7 @@ class RadialIntensity:
     def calculate_radial_intensities(
         self, experiment: Experiment, intensity: Intensity
     ):
-        centroidarr, bboxarr = caucirc.bbox_centroids(experiment.mask_nuc)
+        centroidarr, bboxarr = cauutils.bbox_centroids(experiment.mask_nuc)
         self.centroidarr = centroidarr
         self.bboxarr = bboxarr
 

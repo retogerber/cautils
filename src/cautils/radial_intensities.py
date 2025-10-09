@@ -3,6 +3,7 @@ import numba
 from numba.typed import List
 import cv2
 import numpy as np
+import cautils.utils as cauutils
 
 
 # https://totologic.blogspot.com/2014/01/accurate-point-in-triangle-test.html
@@ -191,34 +192,6 @@ def scale_subimg(subimg, p0, scale=1, nch_nn=6):
         return subimg_scaled, p0
     else:
         return subimg, p0
-
-
-@njit(cache=True)
-def bbox_centroids(mask):
-    maxval = int(np.max(mask) + 1)
-    centroids = np.zeros((maxval, 3), dtype=float)
-    bboxs = np.zeros((maxval, 4), dtype=np.int64)
-    bboxs[:, 0] = np.max(np.array(mask.shape)) + 1
-    bboxs[:, 1] = np.max(np.array(mask.shape)) + 1
-    for i in range(mask.shape[0]):
-        for j in range(mask.shape[1]):
-            if mask[i, j] != 0:
-                centroids[mask[i, j], :] += np.array([1, i, j])
-                if i < bboxs[mask[i, j], 0]:
-                    bboxs[mask[i, j], 0] = i
-                if i + 1 > bboxs[mask[i, j], 2]:
-                    bboxs[mask[i, j], 2] = i + 1
-                if j < bboxs[mask[i, j], 1]:
-                    bboxs[mask[i, j], 1] = j
-                if j + 1 > bboxs[mask[i, j], 3]:
-                    bboxs[mask[i, j], 3] = j + 1
-
-    keep = centroids[:, 0] != 0
-    centroids = centroids[keep, :]
-    bboxs = bboxs[keep, :]
-    centroids[:, 1] /= centroids[:, 0]
-    centroids[:, 2] /= centroids[:, 0]
-    return centroids[:, 1:], bboxs[:, :]
 
 
 def get_subimg(image, mask, mask_nuc, cellid, cellcentroid, cellbbox, rmax=10, scale=1):
@@ -430,7 +403,7 @@ def get_subimg_all(
     ind, cellid, image, mask_all, mask_all_nuc, rmax=10, scale=1, return_centroid=False
 ):
     mask_nuc = mask_all_nuc[0, :, :].astype(int)
-    centroidarr, bboxarr = bbox_centroids(mask_nuc)
+    centroidarr, bboxarr = cauutils.bbox_centroids(mask_nuc)
 
     subimg, p0 = get_subimg(
         image,
