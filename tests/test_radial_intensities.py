@@ -1,6 +1,7 @@
 import pytest
 import numpy as np
 from cautils.radial_intensities import to_euclid_coords, get_kernel_from_output, side, circle, in_approx_cone, create_kernel, create_kernel_list, create_kernel_diff_list, create_bbox, get_subimg_part, scale_subimg, bbox_centroids, calculate_radial_intensities, nuclei_only_radial_intensities, cytoplasma_only_radial_intensities, nocell_radial_intensities, interp_weight, resize_1d, scale_cell_boundary, scale_cell_boundary_all
+from numba.typed import List
 
 # FILE: tests/test_radial_intensities.py
 
@@ -98,7 +99,7 @@ class TestRadialIntensities:
         mask = np.random.randint(0, 2, (3, 100, 100))
         mask_nuc = np.random.randint(0, 2, (3, 100, 100))
         cellid = 1
-        cellbbox = [10, 10, 20, 20]
+        cellbbox = List([10, 10, 20, 20])
         cellcentroid = np.array([15, 15])
         result, p0 = get_subimg_part(image, mask, mask_nuc, cellid, cellbbox, cellcentroid)
         assert result.shape[1:] == (30, 30)

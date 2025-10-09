@@ -1,5 +1,6 @@
 from numba import njit
 import numba
+from numba.typed import List
 import cv2
 import numpy as np
 
@@ -55,7 +56,7 @@ def create_kernel(tis: np.ndarray[np.float64], r: np.float64, phi: np.float64, e
 
 @njit(cache=True)
 def create_kernel_list(tis: np.ndarray[np.float64], rs: np.float64, phis: np.float64, epsphi: np.float64):
-    tils = list()
+    tils = List()
     for i in range(len(phis)):
         for j in range(len(rs)):
             ti = create_kernel(tis,rs[j],phis[i],epsphi)
@@ -64,7 +65,7 @@ def create_kernel_list(tis: np.ndarray[np.float64], rs: np.float64, phis: np.flo
 
 @njit(cache=True)
 def create_kernel_diff_list(tils):
-    tidls = list()
+    tidls = List()
     tidls.append(np.zeros(tils[0].shape, dtype=numba.boolean))
     for k in range(len(tils)):
         tidls.append(np.logical_and(~tils[k-1], tils[k]))
