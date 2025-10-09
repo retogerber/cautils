@@ -1,5 +1,4 @@
 import numpy as np
-import skfda
 import scipy
 import matplotlib.pyplot as plt
 import cautils.permutations as cauperm
@@ -329,7 +328,6 @@ if __name__ == "__main__":
     sd[np.argmax(sd[:,chid]),chid]
     out1[np.argmax(sd[:,chid]),:,chid]
     se = np.sqrt(np.var(out1, axis=1))/np.mean(out1, axis=1)
-    import matplotlib.pyplot as plt
     plt.close()
     fig, ax = plt.subplots(1,2, figsize=(10,10))
     ax[0].scatter(np.asinh(it[:,chid]), np.asinh(ri[:,chid]), s=1, c='black')

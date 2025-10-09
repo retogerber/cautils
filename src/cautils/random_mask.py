@@ -2,7 +2,6 @@ import numpy as np
 import polars as pl
 import cv2
 import numba
-import tqdm
 from itertools import product
 from numba.experimental import jitclass
 import scipy
@@ -433,7 +432,7 @@ def direct_affine_medians(mask, image, channel_names, n_iter=-1, sample_fraction
 
     n_iters = combs.shape[0]
     median_intensities = np.empty((len(label),image.shape[0]), dtype=float)
-    for i in tqdm.tqdm(range(len(label))):
+    for i in range(len(label)):
         l = label[i]
         b = bbox[i]
         submask = (mask[b[0]:b[2], b[1]:b[3]]==l).astype(np.uint8)

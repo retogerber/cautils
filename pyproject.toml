@@ -1,7 +1,7 @@
 [project]
 name = "cautils"
 version = "0.1.0"
-description = "Add your description here"
+description = "Utils for cell type annotation in imaging mass cytometry"
 readme = "README.md"
 authors = [
     { name = "Reto Gerber", email = "reto.gerber@uzh.ch" }
@@ -14,18 +14,12 @@ dependencies = [
     "mypy>=1.14.1",
     "numba>=0.60.0",
     "numpy>=1.26",
-    "nyxus>=0.9.0",
     "ome-types>=0.5.3",
     "opencv-python>=4.10.0.84",
     "polars>=1.14.0",
     "pyarrow>=20.0.0",
-    "pydantic>=2.10.5",
-    "requests>=2.32.4",
-    "ruff>=0.12.0",
-    "scikit-fda>=0.9.1",
     "scikit-image>=0.24.0",
     "scipy>=1.14.1",
-    "seaborn>=0.13.2",
     "tifffile>=2025.6.11",
 ]
 
@@ -37,6 +31,7 @@ build-backend = "hatchling.build"
 [dependency-groups]
 dev = [
     "pytest>=8.3.3",
+    "ruff>=0.12.0",
 ]
 
 [tool.uv]

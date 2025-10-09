@@ -3,7 +3,6 @@ import numpy as np
 import scipy
 import polars as pl
 
-# from nyxus import Nyxus
 from cautils.gettisord import G
 
 MARKER_LOCATIONS = {"Nuclear": 0, "Membrane": 1, "Whole_cell": 2}

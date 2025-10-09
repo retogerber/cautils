@@ -2,7 +2,6 @@ from numba import njit
 import numba
 import cv2
 import numpy as np
-import matplotlib.pyplot as plt
 
 # https://totologic.blogspot.com/2014/01/accurate-point-in-triangle-test.html
 @njit(cache=True)

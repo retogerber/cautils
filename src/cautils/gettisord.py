@@ -68,7 +68,7 @@ class Kernel:
                 self.kernel = np.zeros_like(self.kernel)
         self.w = np.sum(self.kernel)
         self.n = np.sum(self.kernel>0)
-        indices = np.indices(self.kernel.shape)# - np.array([self.kernel.shape[0] // 2, self.kernel.shape[1] // 2])[:, np.newaxis, np.newaxis]
+        indices = np.indices(self.kernel.shape)
         self.offsets = np.zeros((self.n, 2), dtype=np.int64)
         self.kernel_flat = np.zeros(self.n, dtype=np.float64)
         idx = 0
@@ -110,25 +110,6 @@ def man_pad(x, distance=1, pad_type="edge", pad_value=0):
         xm[-distance:, -distance:] = pad_value
     return xm
 # man_pad(np.random.rand(5, 5), distance=2)
-
-@numba.njit(parallel=True, cache=True)
-def neighborhood_sum(x, kernel: Kernel, xp=None):
-    if xp is None:
-        xp = np.copy(x)
-        for i in range(kernel.diameter//2):
-            xp = man_pad(xp)
-
-    border_offset = kernel.diameter // 2 * 2
-    xcomb = np.zeros_like(x, dtype=np.float64)
-    for i in range(kernel.n):
-        xcomb += xp[kernel.offsets[i, 0]:kernel.offsets[i, 0] + xp.shape[0]-border_offset, kernel.offsets[i, 1]:kernel.offsets[i, 1] + xp.shape[1]-border_offset] * kernel.kernel_flat[i]
-    return xcomb
-
-# x = np.random.rand(100, 100)
-# xp = man_pad(man_pad(x))
-# ker = Kernel(2, False)
-# neighborhood_sum(x, ker, xp=xp)
-
 
 def G_classical(
         x, 
