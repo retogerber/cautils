@@ -16,11 +16,15 @@ GPVAL_TYPE_BOTH = 4
 KERNEL_WEIGHT_NONE = 0
 KERNEL_WEIGHT_EXP = 1
 
+
 @numba.njit(parallel=False, cache=True)
 def get_circular_kernel(distance, include_center=True, weight=KERNEL_WEIGHT_NONE):
     diameter = int(np.floor(distance) * 2 + 1)
     mid = (diameter - 1) // 2
-    distancesxy = np.indices((diameter, diameter)) - np.array([mid, mid])[:, np.newaxis, np.newaxis]
+    distancesxy = (
+        np.indices((diameter, diameter))
+        - np.array([mid, mid])[:, np.newaxis, np.newaxis]
+    )
     kernel = np.zeros((diameter, diameter), dtype=np.float64)
     for i in range(diameter):
         for j in range(diameter):
@@ -36,6 +40,7 @@ def get_circular_kernel(distance, include_center=True, weight=KERNEL_WEIGHT_NONE
         kernel[mid, mid] = 0
     return kernel
 
+
 # get_circular_kernel(1, weight=KERNEL_WEIGHT_EXP)
 # KERNEL_QUEEN = get_circular_kernel(1.5)
 # KERNEL_ROOK2 = get_circular_kernel(2)
@@ -44,22 +49,28 @@ def get_circular_kernel(distance, include_center=True, weight=KERNEL_WEIGHT_NONE
 
 
 spec = [
-    ('include_center', numba.boolean),
-    ('diameter', numba.int32),
-    ('distance', numba.float64),
-    ('kernel', numba.float64[:,:]),
-    ('w', numba.float64),
-    ('n', numba.uint64),
-    ('offsets', numba.int64[:,:]),
-    ('kernel_flat', numba.float64[:])
+    ("include_center", numba.boolean),
+    ("diameter", numba.int32),
+    ("distance", numba.float64),
+    ("kernel", numba.float64[:, :]),
+    ("w", numba.float64),
+    ("n", numba.uint64),
+    ("offsets", numba.int64[:, :]),
+    ("kernel_flat", numba.float64[:]),
 ]
+
+
 @jitclass(spec)
 class Kernel:
-    def __init__(self, distance, include_center=True, weight=KERNEL_WEIGHT_EXP, normalize=False):
+    def __init__(
+        self, distance, include_center=True, weight=KERNEL_WEIGHT_EXP, normalize=False
+    ):
         self.include_center = include_center
         self.distance = distance
         self.diameter = int(np.floor(distance) * 2 + 1)
-        self.kernel = get_circular_kernel(self.distance, self.include_center, weight=weight)
+        self.kernel = get_circular_kernel(
+            self.distance, self.include_center, weight=weight
+        )
         w = np.sum(self.kernel)
         if normalize:
             if w > 0:
@@ -67,7 +78,7 @@ class Kernel:
             else:
                 self.kernel = np.zeros_like(self.kernel)
         self.w = np.sum(self.kernel)
-        self.n = np.sum(self.kernel>0)
+        self.n = np.sum(self.kernel > 0)
         indices = np.indices(self.kernel.shape)
         self.offsets = np.zeros((self.n, 2), dtype=np.int64)
         self.kernel_flat = np.zeros(self.n, dtype=np.float64)
@@ -79,43 +90,47 @@ class Kernel:
                     self.kernel_flat[idx] = self.kernel[i, j]
                     idx += 1
 
+
 # ker = Kernel(2.5, include_center=False, weight=KERNEL_WEIGHT_EXP, normalize=True)
 # ker.kernel
 
 
 @numba.njit(parallel=False, cache=True)
 def man_pad(x, distance=1, pad_type="edge", pad_value=0):
-    xm = np.zeros((x.shape[0] + 2*distance, x.shape[1] + 2*distance), dtype=x.dtype)
+    xm = np.zeros((x.shape[0] + 2 * distance, x.shape[1] + 2 * distance), dtype=x.dtype)
     xm[distance:-distance, distance:-distance] = x
 
     if pad_type == "edge":
         for d in range(distance):
             xm[distance:-distance, d] = x[:, 0]
-            xm[distance:-distance, -d-1] = x[:, -1]
+            xm[distance:-distance, -d - 1] = x[:, -1]
             xm[d, distance:-distance] = x[0, :]
-            xm[-d-1, distance:-distance] = x[-1, :]
+            xm[-d - 1, distance:-distance] = x[-1, :]
         xm[:distance, :distance] = x[0, 0]
         xm[:distance, -distance:] = x[0, -1]
         xm[-distance:, :distance] = x[-1, 0]
         xm[-distance:, -distance:] = x[-1, -1]
-    if pad_type == "constant" and pad_value!=0:
+    if pad_type == "constant" and pad_value != 0:
         for d in range(distance):
             xm[distance:-distance, d] = pad_value
-            xm[distance:-distance, -d-1] = pad_value
+            xm[distance:-distance, -d - 1] = pad_value
             xm[d, distance:-distance] = pad_value
-            xm[-d-1, distance:-distance] = pad_value
+            xm[-d - 1, distance:-distance] = pad_value
         xm[:distance, :distance] = pad_value
         xm[:distance, -distance:] = pad_value
         xm[-distance:, :distance] = pad_value
         xm[-distance:, -distance:] = pad_value
     return xm
+
+
 # man_pad(np.random.rand(5, 5), distance=2)
 
+
 def G_classical(
-        x, 
-        kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
-        normalize=True
-    ):
+    x,
+    kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
+    normalize=True,
+):
     x_sum = np.float64(np.sum(x))
 
     # neighborhood sums
@@ -123,40 +138,45 @@ def G_classical(
     w1 = kernel.w
     G_indicator = int(not kernel.include_center)
     if normalize:
-        n = np.float64(x.size)-G_indicator
-        x_mean = (x_sum-x*G_indicator) / n
+        n = np.float64(x.size) - G_indicator
+        x_mean = (x_sum - x * G_indicator) / n
         x2 = x**2
-        x2_sum = np.sum(x2)- x2*G_indicator
+        x2_sum = np.sum(x2) - x2 * G_indicator
         s2 = x2_sum / n - x_mean**2
         Gout = (xns - x_mean * w1) / np.sqrt(s2 * ((n * w1 - w1**2) / (n - 1)))
     else:
         Gout = xns / (x_sum - x * G_indicator)
     return Gout
 
+
 # x = np.random.rand(100, 100)
 # x[:2,:2] = 100
 
+
 def G_classical_radius(
-        x, 
-        kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
-        kernel2=Kernel(50, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
-        normalize=True
-    ):
+    x,
+    kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
+    kernel2=Kernel(50, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False),
+    normalize=True,
+):
     x_sum = cv2.filter2D(x, -1, kernel2.kernel, borderType=cv2.BORDER_CONSTANT)
-    x_n = cv2.filter2D(np.ones_like(x), -1, kernel2.kernel, borderType=cv2.BORDER_CONSTANT)
+    x_n = cv2.filter2D(
+        np.ones_like(x), -1, kernel2.kernel, borderType=cv2.BORDER_CONSTANT
+    )
     # neighborhood sums
     xns = cv2.filter2D(x, -1, kernel.kernel, borderType=cv2.BORDER_REPLICATE)
     w1 = kernel.w
     G_indicator = int(not kernel.include_center)
     if normalize:
-        n = x_n-G_indicator
-        x_mean = (x_sum-x*G_indicator) / n
+        n = x_n - G_indicator
+        x_mean = (x_sum - x * G_indicator) / n
         x2_sum = cv2.filter2D(x**2, -1, kernel2.kernel, borderType=cv2.BORDER_CONSTANT)
         s2 = x2_sum / n - x_mean**2
         Gout = (xns - x_mean * w1) / np.sqrt(s2 * ((n * w1 - w1**2) / (n - 1)))
     else:
         Gout = xns / (x_sum - x * G_indicator)
     return Gout
+
 
 # x = np.random.rand(1000, 1000)+1
 # x[:2,:2] = 100
@@ -188,9 +208,15 @@ def split_GPtype(GPtype):
         tmpGPtype -= (tmpGPtype // t) * t
     return which_test
 
+
 @numba.njit(parallel=True, cache=True)
 def G_permutation(
-    x, connectivity=CONNECTIVITY_QUEEN, n_iter=99, seed=42, GPtype=GPVAL_TYPE_BOTH, Gstar=True
+    x,
+    connectivity=CONNECTIVITY_QUEEN,
+    n_iter=99,
+    seed=42,
+    GPtype=GPVAL_TYPE_BOTH,
+    Gstar=True,
 ):
     """
     Calculate the G statistic and its p-value for a given input array x using permutation testing.
@@ -234,9 +260,9 @@ def G_permutation(
     else:
         xns = xp[:-2, 1:-1] + xp[1:-1, :-2] + xp[2:, 1:-1] + xp[1:-1, 2:]
     if Gstar:
-        Gi = (xns+x) / x_sum
+        Gi = (xns + x) / x_sum
     else:
-        Gi = xns / (x_sum-x)
+        Gi = xns / (x_sum - x)
 
     # decompose GPtype into its components
     which_test = split_GPtype(GPtype)
@@ -245,31 +271,40 @@ def G_permutation(
     n_samples = 8 if connectivity == CONNECTIVITY_QUEEN else 4
 
     # calculate the probability of duplicate neighbors (birthday problem approximation)
-    p_duplicate = 1 - np.exp(-(4*connectivity)**2/(2*x.size))
+    p_duplicate = 1 - np.exp(-((4 * connectivity) ** 2) / (2 * x.size))
     p_center_pixel = 1 / x.size
-    expected_n_invalid = n_iter*p_duplicate + n_iter*p_center_pixel
+    expected_n_invalid = n_iter * p_duplicate + n_iter * p_center_pixel
     do_test_invalid = expected_n_invalid > 0.5
-    n_additional = np.ceil(n_iter*p_duplicate + n_iter*p_center_pixel)+5
-    xrindsarr = np.random.randint(0, x.shape[0], (x.shape[0], x.shape[1], int(n_iter * n_samples + n_additional)))
-    yrindsarr = np.random.randint(0, x.shape[1], (x.shape[0], x.shape[1], int(n_iter * n_samples + n_additional)))
+    n_additional = np.ceil(n_iter * p_duplicate + n_iter * p_center_pixel) + 5
+    xrindsarr = np.random.randint(
+        0, x.shape[0], (x.shape[0], x.shape[1], int(n_iter * n_samples + n_additional))
+    )
+    yrindsarr = np.random.randint(
+        0, x.shape[1], (x.shape[0], x.shape[1], int(n_iter * n_samples + n_additional))
+    )
 
     perm_G_counts = np.zeros((3, Gi.shape[0], Gi.shape[1]), dtype=np.uint16)
     for xi in numba.prange(x.shape[0]):
         for yi in numba.prange(x.shape[1]):
-           # permute over neighbors
+            # permute over neighbors
             neighbor_sums = np.zeros((n_iter), dtype=np.float64)
             currind = 0
             for it in numba.prange(n_iter):
                 for nei in range(n_samples):
                     if do_test_invalid:
-                        while xrindsarr[xi, yi, currind] == xi and yrindsarr[xi, yi, currind] == yi:
+                        while (
+                            xrindsarr[xi, yi, currind] == xi
+                            and yrindsarr[xi, yi, currind] == yi
+                        ):
                             # if the center pixel is selected as a neighbor, skip it
                             currind += 1
                     # sum over neighbors
-                    neighbor_sums[it] += x[xrindsarr[xi,yi,currind], yrindsarr[xi,yi,currind]]
+                    neighbor_sums[it] += x[
+                        xrindsarr[xi, yi, currind], yrindsarr[xi, yi, currind]
+                    ]
                     currind += 1
 
-            permGi = (x[xi, yi]*Gstar + neighbor_sums) / (x_sum-x[xi,yi]*Gstar)
+            permGi = (x[xi, yi] * Gstar + neighbor_sums) / (x_sum - x[xi, yi] * Gstar)
             # compare with observed Gi
             perm_G_counts[0, xi, yi] = np.sum(np.abs(permGi) > np.abs(Gi[xi, yi]))
             perm_G_counts[1, xi, yi] = np.sum(permGi < Gi[xi, yi])
@@ -278,9 +313,15 @@ def G_permutation(
     GPi = (1 + perm_G_counts[np.where(which_test)[0], :, :]) / (n_iter + 1)
     return Gi, GPi
 
+
 @numba.njit(parallel=True, cache=True)
 def G_permutation_fast(
-    x, connectivity=CONNECTIVITY_QUEEN, n_iter=99, seed=42, GPtype=GPVAL_TYPE_BOTH, Gstar=True
+    x,
+    connectivity=CONNECTIVITY_QUEEN,
+    n_iter=99,
+    seed=42,
+    GPtype=GPVAL_TYPE_BOTH,
+    Gstar=True,
 ):
     """
     Calculate the G statistic and its p-value for a given input array x using permutation testing.
@@ -324,10 +365,10 @@ def G_permutation_fast(
     else:
         xns = xp[:-2, 1:-1] + xp[1:-1, :-2] + xp[2:, 1:-1] + xp[1:-1, 2:]
     if Gstar:
-        Gi = (xns+x) / x_sum
+        Gi = (xns + x) / x_sum
     else:
         # remove the center pixel from the total sum
-        Gi = xns / (x_sum-x)
+        Gi = xns / (x_sum - x)
 
     # decompose GPtype into its components
     which_test = split_GPtype(GPtype)
@@ -359,7 +400,7 @@ def G_permutation_fast(
                         + xrp_test[xi + 1 + 1, yi + 1]
                         + xrp_test[xi + 1, yi + 1 + 1]
                     )
-                Gir = (x[xi, yi]*Gstar + neighbor_sums) / (x_sum-x[xi,yi]*Gstar)
+                Gir = (x[xi, yi] * Gstar + neighbor_sums) / (x_sum - x[xi, yi] * Gstar)
 
                 # compare with observed Gi
                 perm_G_counts[np.int64(np.abs(Gir) > np.abs(Gi[xi, yi])), xi, yi] += 1
@@ -527,7 +568,7 @@ def G(
     seed=42,
     aggregation="min",
     GPtype=GPVAL_TYPE_BOTH,
-    fast=True
+    fast=True,
 ):
     """
     Calculate the G statistic and its p-value (default: hot spots) for a given input array x.
@@ -559,10 +600,14 @@ def G(
     all_tests = np.array([GPVAL_TYPE_BOTH, GPVAL_TYPE_COLD, GPVAL_TYPE_HOT])
 
     # check for possible overflow if integer
-    if not x.dtype in [float, np.float32,np.float64]:
+    if x.dtype not in [float, np.float32, np.float64]:
         maxval = np.max(x).astype(np.float64)
         required_capacity = max((kernel.n) * maxval, maxval**2)
-        dtype_limits = [(np.uint16, np.iinfo(np.uint16).max), (np.uint32, np.iinfo(np.uint32).max),(np.uint64, np.iinfo(np.uint64).max)]
+        dtype_limits = [
+            (np.uint16, np.iinfo(np.uint16).max),
+            (np.uint32, np.iinfo(np.uint32).max),
+            (np.uint64, np.iinfo(np.uint64).max),
+        ]
         for dtype, limit in dtype_limits:
             if required_capacity <= limit:
                 x = x.astype(dtype) if x.dtype != dtype else x
@@ -570,12 +615,25 @@ def G(
 
     if n_iter > 0:
         implemented_kernels_for_permutation = {
-            CONNECTIVITY_ROOK: Kernel(1, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False).kernel,
-            CONNECTIVITY_QUEEN: Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False).kernel,
+            CONNECTIVITY_ROOK: Kernel(
+                1, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False
+            ).kernel,
+            CONNECTIVITY_QUEEN: Kernel(
+                1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False
+            ).kernel,
         }
-        which_connectivity = np.array([np.all(kernel.kernel == tk) for tk in implemented_kernels_for_permutation.values()])
-        assert np.any(which_connectivity), "only rook and queen neighborhoods are implemented for permutation"
-        connectivity = list(implemented_kernels_for_permutation.keys())[np.where(which_connectivity)[0][0]]
+        which_connectivity = np.array(
+            [
+                np.all(kernel.kernel == tk)
+                for tk in implemented_kernels_for_permutation.values()
+            ]
+        )
+        assert np.any(which_connectivity), (
+            "only rook and queen neighborhoods are implemented for permutation"
+        )
+        connectivity = list(implemented_kernels_for_permutation.keys())[
+            np.where(which_connectivity)[0][0]
+        ]
         if radius is not None:
             if isinstance(radius, (list, tuple)):
                 Gm, GPm = G_variable_permutation_multiple(
@@ -607,19 +665,29 @@ def G(
         else:
             if fast:
                 G, GP = G_permutation_fast(
-                    x, connectivity=connectivity, n_iter=n_iter, seed=seed, GPtype=GPtype,
-                    Gstar=True
+                    x,
+                    connectivity=connectivity,
+                    n_iter=n_iter,
+                    seed=seed,
+                    GPtype=GPtype,
+                    Gstar=True,
                 )
             else:
                 G, GP = G_permutation(
-                    x, connectivity=connectivity, n_iter=n_iter, seed=seed, GPtype=GPtype,
-                    Gstar=True
+                    x,
+                    connectivity=connectivity,
+                    n_iter=n_iter,
+                    seed=seed,
+                    GPtype=GPtype,
+                    Gstar=True,
                 )
     else:
         if radius is None:
             G = G_classical(x, kernel=kernel, normalize=True)
         else:
-            kernel2 = Kernel(radius, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False)
+            kernel2 = Kernel(
+                radius, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False
+            )
             G = G_classical_radius(x, kernel=kernel, kernel2=kernel2, normalize=True)
         GPtmp = (1.0 - scipy.stats.norm.cdf(np.abs(G))) * 2  # scale to [0,1]
         GP = np.zeros((np.sum(which_test), x.shape[0], x.shape[1]), dtype=np.float64)
@@ -740,25 +808,27 @@ def H_classical(x, connectivity=CONNECTIVITY_QUEEN, normalize=True, return_var=F
     else:
         return Hi, None
 
+
 # @numba.njit(parallel=True, cache=True)
 def H_classical_new(
-        x, 
-        kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_EXP, normalize=False),
-        normalize=True,
-        return_var=False,
-        a=2.0
-    ):
-
+    x,
+    kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_EXP, normalize=False),
+    normalize=True,
+    return_var=False,
+    a=2.0,
+):
     # neighborhood sums
     xns = cv2.filter2D(x, -1, kernel.kernel, borderType=cv2.BORDER_REPLICATE)
     w1 = kernel.w
-    xresid = np.abs((x - xns/w1)) ** a
+    xresid = np.abs((x - xns / w1)) ** a
     denom = np.mean(xresid) * w1
-    Hi = cv2.filter2D(xresid, -1, kernel.kernel, borderType=cv2.BORDER_REPLICATE)/denom
+    Hi = (
+        cv2.filter2D(xresid, -1, kernel.kernel, borderType=cv2.BORDER_REPLICATE) / denom
+    )
 
     if normalize:
         h1 = denom / w1
-        h2 = np.mean(xresid ** 2)
+        h2 = np.mean(xresid**2)
         n = np.float64((x.size))
         w2 = w1
         VarHi = 1 / (n - 1) * (1 / denom) ** 2 * (h2 - h1**2) * ((n * w2) - (w1**2))

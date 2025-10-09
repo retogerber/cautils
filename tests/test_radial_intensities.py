@@ -1,6 +1,27 @@
 import pytest
 import numpy as np
-from cautils.radial_intensities import to_euclid_coords, get_kernel_from_output, side, circle, in_approx_cone, create_kernel, create_kernel_list, create_kernel_diff_list, create_bbox, get_subimg_part, scale_subimg, bbox_centroids, calculate_radial_intensities, nuclei_only_radial_intensities, cytoplasma_only_radial_intensities, nocell_radial_intensities, interp_weight, resize_1d, scale_cell_boundary, scale_cell_boundary_all
+from cautils.radial_intensities import (
+    to_euclid_coords,
+    get_kernel_from_output,
+    side,
+    circle,
+    in_approx_cone,
+    create_kernel,
+    create_kernel_list,
+    create_kernel_diff_list,
+    create_bbox,
+    get_subimg_part,
+    scale_subimg,
+    bbox_centroids,
+    calculate_radial_intensities,
+    nuclei_only_radial_intensities,
+    cytoplasma_only_radial_intensities,
+    nocell_radial_intensities,
+    interp_weight,
+    resize_1d,
+    scale_cell_boundary,
+    scale_cell_boundary_all,
+)
 from numba.typed import List
 
 # FILE: tests/test_radial_intensities.py
@@ -21,7 +42,7 @@ class TestRadialIntensities:
         phi = np.pi / 4
         epsphi = np.pi / 8
         result = in_approx_cone(pt, r, phi, epsphi)
-        assert result == True
+        assert result
 
     def test_to_euclid_coords(self):
         inmat = np.random.rand(2, 3, 4, 5)
@@ -101,7 +122,9 @@ class TestRadialIntensities:
         cellid = 1
         cellbbox = List([10, 10, 20, 20])
         cellcentroid = np.array([15, 15])
-        result, p0 = get_subimg_part(image, mask, mask_nuc, cellid, cellbbox, cellcentroid)
+        result, p0 = get_subimg_part(
+            image, mask, mask_nuc, cellid, cellbbox, cellcentroid
+        )
         assert result.shape[1:] == (30, 30)
         assert p0.shape == (2,)
 

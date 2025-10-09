@@ -7,7 +7,6 @@ from cautils.intensities import get_cell_intensities
 
 
 class TestIntensities:
-
     def test_get_cell_intensities_mean(self):
         img = np.random.rand(3, 10, 10)
         mask = np.random.randint(0, 2, (10, 10))
