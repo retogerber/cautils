@@ -23,22 +23,22 @@ import numpy as np
 image = np.random.randint(0,100,(100,100))
 
 # get GZ normalization for radius of 1.0 (Rook neighborhood)
-GZ,_=cg.G(image, radius=1.0)
+GZ, _ = cg.G(image, radius=1.0)
 
 # get GZ normalization for radius of 1.5 (Queen neighborhood)
-GZ,_=cg.G(image, radius=1.0)
+GZ, _ = cg.G(image, radius=1.5)
 
 # also get p-values of hot spots
-GZ,GP=cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_HOT)
+GZ, GP = cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_HOT)
 # of cold spots
-GZ,GP=cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_COLD)
+GZ, GP = cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_COLD)
 # both
-GZ,GP=cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_HOT + cg.GPVAL_TYPE_COLD)
+GZ, GP = cg.G(image, radius=1.5, GPtype=cg.GPVAL_TYPE_HOT + cg.GPVAL_TYPE_COLD)
 
 # explicit kernel
-kernel=Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=False)
+kernel = Kernel(1.5, include_center=True, weight=KERNEL_WEIGHT_NONE, normalize=True)
 kernel.kernel
-GZ,_=cg.G(image, kernel = kernel)
+GZ, _ = cg.G(image, kernel = kernel)
 ```
 
 ### Random masks 
@@ -71,9 +71,14 @@ affine_options={
     "rotation_upper": 15/180*np.pi,
     }
 # create random masks
-random_masks = get_random_masks(mask, n=2, pad=None, affine_options=affine_options, fast=False)
+random_masks = get_random_masks(
+    mask, 
+    n_iter=2, # number of iterations
+    pad=None, # padding used in each individual transformation, None means automatic
+    affine_options=affine_options
+    )
 # or directly get median intensities of sampled masks
-df = cr.affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_options=affine_options)
+df = cr.affine_medians(image, mask, channel_names, n_iter=10, pad=None, affine_options=affine_options)
 ```
 
 

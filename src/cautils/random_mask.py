@@ -349,7 +349,7 @@ def get_random_mask(
     return masker
 
 
-def get_random_masks(mask, n=2, pad=None, affine_options={}, fast=False):
+def get_random_masks(mask, n_iter=2, pad=None, affine_options={}, fast=False):
     # create extrem cases of affine transformations to estimate padding
 
     if pad is None:
@@ -391,8 +391,8 @@ def get_random_masks(mask, n=2, pad=None, affine_options={}, fast=False):
     else:
         atl = None
 
-    masks = np.empty((n, mask.shape[0], mask.shape[1]), dtype=mask.dtype)
-    for i in range(n):
+    masks = np.empty((n_iter, mask.shape[0], mask.shape[1]), dtype=mask.dtype)
+    for i in range(n_iter):
         masks[
             i,
             :,
@@ -402,7 +402,7 @@ def get_random_masks(mask, n=2, pad=None, affine_options={}, fast=False):
     return masks
 
 
-def affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_options={}):
+def affine_medians(image, mask, channel_names, n_iter=10, pad=None, affine_options={}):
     """
     Compute median of mean intensities after applying random affine transformations to each cell. Does create complete random masks for n_iter times.
 
@@ -427,12 +427,14 @@ def affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_optio
     labels, bbox = bbox_label(mask)
     df = get_cell_intensities(mask[np.newaxis, :, :], mask, None, labels)
 
-    masks = get_random_masks(mask, n=n_iter, pad=pad, affine_options=affine_options)
+    masks = get_random_masks(
+        mask, n_iter=n_iter, pad=pad, affine_options=affine_options
+    )
     for m in range(masks.shape[0]):
         df1 = get_cell_intensities(
             image, masks[m, :, :], [f"{ch}_{m}" for ch in channel_names], labels
         )
-        df = df.join(df1, on="ObjectNumber", how="left", suffix=f"_{iter}")
+        df = df.join(df1, on="ObjectNumber", how="left", suffix="_iter")
 
     for ch in channel_names:
         df = df.with_columns(
@@ -448,14 +450,14 @@ def affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_optio
 # timeit.timeit("get_padding(mask, create_affine_transforms(compose_affine_combinations(translation_steps=2, rotation_steps=2, scale_steps=2, shear_steps=2)))", globals=globals(), number=10)/10
 # timeit.timeit("get_random_mask(mask)", globals=globals(), number=10)
 # timeit.timeit("get_random_mask(mask, pad=15)", globals=globals(), number=10)
-# timeit.timeit("get_random_masks(mask, n=10)", globals=globals(), number=1)
+# timeit.timeit("get_random_masks(mask, n_iter=10)", globals=globals(), number=1)
 
 # tifffile.imwrite("/home/retger/celltyping_imc/data/tmp/test_mask.tiff", mask)
 # rmask = get_random_mask(mask, seed=0)
 # tifffile.imwrite("/home/retger/celltyping_imc/data/tmp/test_mask_random.tiff", rmask)
 
-# timeit.timeit("masks = get_random_masks(mask, n=10)", globals=globals(), number=1)
-# timeit.timeit("affine_medians(mask, image, channel_names, n_iter=10)", globals=globals(), number=1)
+# timeit.timeit("masks = get_random_masks(mask, n_iter=10)", globals=globals(), number=1)
+# timeit.timeit("affine_medians(image, mask, channel_names, n_iter=10)", globals=globals(), number=1)
 
 
 def direct_affine_medians(
