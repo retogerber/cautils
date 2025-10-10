@@ -41,7 +41,6 @@ package = true
 
 [tool.mypy]
 python_version = "3.12"
-plugins = ["numpy.typing.mypy_plugin"]
 
 [[tool.mypy.overrides]]
 module = ["numba.*","scipy.*"]

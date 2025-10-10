@@ -4,8 +4,8 @@ import cv2
 import numba
 from itertools import product
 from numba.experimental import jitclass
-import scipy
 from cautils.utils import bbox_label
+from cautils.intensities import get_cell_intensities
 
 
 spec = [("A", numba.float32[:, :]), ("t", numba.float32[:]), ("c", numba.float32[:])]
@@ -402,28 +402,6 @@ def get_random_masks(mask, n=2, pad=None, affine_options={}, fast=False):
     return masks
 
 
-def get_cell_intensities(img, mask, names, cellids, aggr_type="mean"):
-    if len(cellids) == 0:
-        return pl.DataFrame({"ObjectNumber": [], **{name: [] for name in names}})
-    mask_long = mask.ravel().astype(int)
-    img_long = np.stack([img[i, :, :].ravel() for i in range(img.shape[0])])
-    img_long = img_long[:, mask_long != 0]
-    mask_long = mask_long[mask_long != 0]
-    if aggr_type == "area":
-        data1 = {
-            "area": scipy.ndimage.sum(mask_long > 0, labels=mask_long, index=cellids)
-        }
-    else:
-        data1 = {
-            name: scipy.ndimage.mean(img_long[i, :], labels=mask_long, index=cellids)
-            for i, name in enumerate(names)
-        }
-    data = {**data1}
-    df = pl.DataFrame(data=data)
-    df = df.with_columns(ObjectNumber=cellids)
-    return df
-
-
 def affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_options={}):
     """
     Compute median of mean intensities after applying random affine transformations to each cell. Does create complete random masks for n_iter times.
@@ -447,9 +425,7 @@ def affine_medians(mask, image, channel_names, n_iter=10, pad=None, affine_optio
         DataFrame with median intensities for each cell and channel after affine transformations.
     """
     labels, bbox = bbox_label(mask)
-    df = get_cell_intensities(
-        mask[np.newaxis, :, :], mask, ["ch"], labels, aggr_type="area"
-    )
+    df = get_cell_intensities(mask[np.newaxis, :, :], mask, None, labels)
 
     masks = get_random_masks(mask, n=n_iter, pad=pad, affine_options=affine_options)
     for m in range(masks.shape[0]):

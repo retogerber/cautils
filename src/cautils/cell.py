@@ -55,7 +55,7 @@ class Intensity:
             experiment.image,
             experiment.mask,
             experiment.channelnames,
-            type=intensitytype,
+            aggr_type=intensitytype,
         )
         self.intensitytype = intensitytype
 
